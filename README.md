@@ -108,6 +108,9 @@ the DLL and the checksum file.
 
 ## Credits
 
+Original PR: [skuza-oss/vodka#582](https://github.com/skuza-oss/vodka/pull/582) — the
+reward DLL posted there.
+
 The Rockstar Account Linking Reward unlock was first provided by
 [BingYanchi](https://github.com/BingYanchi) as the compiled `rsg_account.dll` in
 [skuza-oss/vodka#582](https://github.com/skuza-oss/vodka/pull/582#issuecomment-7854621294).
