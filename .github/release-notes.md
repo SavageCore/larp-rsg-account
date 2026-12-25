@@ -1,5 +1,14 @@
 Standalone native mod that unlocks the Rockstar Account Linking Reward in the supported title build.
 
+## What's changed in v0.1.1
+
+- Patches are now installed by a worker thread instead of inside the loader
+  notification callback, which Microsoft warns against calling other modules from.
+- Memory-protection restore and instruction-cache flush failures are now checked
+  instead of ignored, with the original bytes put back on failure.
+- A failed rollback now restores the remaining patches instead of stopping at
+  the first failure.
+
 ## Install
 
 1. Download `rsg_account.dll` below.

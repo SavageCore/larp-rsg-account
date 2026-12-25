@@ -1,6 +1,6 @@
 [package]
 name = "rsg-account"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Standalone native mod that unlocks the local Rockstar Account Linking Reward in the supported title build"
 license = "MIT"
