@@ -29,6 +29,8 @@ pub enum PatchError {
     OtherCode,
     /// A site could not be made writable.
     Protect,
+    /// The instruction cache could not be flushed after writing.
+    Flush,
     /// A write failed and restoring an earlier one failed too.
     IncompleteRollback,
 }
@@ -59,26 +61,55 @@ pub unsafe fn apply_all(patches: &[Patch]) -> Result<(), PatchError> {
     }
     for (index, patch) in patches.iter().enumerate() {
         // SAFETY: checked above, and the caller's promise.
-        if let Err(error) = unsafe { write(patch.at, patch.patched) } {
+        if let Err(error) = unsafe { write(patch.at, patch.patched, patch.expected) } {
+            // Restore every earlier write, even if one restore fails:
+            // the remaining ones can still be put back.
+            let mut incomplete = false;
             for done in patches[..index].iter().rev() {
                 // SAFETY: this write was just made, so the range holds
                 // `patched`; restoring is the same kind of write.
-                if unsafe { write(done.at, done.expected) }.is_err() {
-                    return Err(PatchError::IncompleteRollback);
+                if unsafe { write(done.at, done.expected, done.patched) }.is_err() {
+                    incomplete = true;
                 }
             }
-            return Err(error);
+            return Err(if incomplete || error == PatchError::IncompleteRollback {
+                PatchError::IncompleteRollback
+            } else {
+                error
+            });
         }
     }
     Ok(())
 }
 
-/// Writes `bytes` at `at`, restoring the old page protection afterwards.
+/// Writes `bytes` at `at`, restoring the old page protection afterwards
+/// and checking both that and the instruction-cache flush. If a step
+/// after the copy fails, `undo` (the bytes being replaced) is put back
+/// before the error is returned, so an `Err` other than
+/// `IncompleteRollback` means the range holds what it held before.
+///
+/// # Safety
+/// `at..at + bytes.len()` is mapped memory the caller may write, and no
+/// thread is using it for the duration of the write; `undo` has the same
+/// length as `bytes`.
+unsafe fn write(at: usize, bytes: &[u8], undo: &[u8]) -> Result<(), PatchError> {
+    match unsafe { write_checked(at, bytes) } {
+        Ok(()) => Ok(()),
+        Err((error, false)) => Err(error),
+        Err((error, true)) => match unsafe { write_checked(at, undo) } {
+            Ok(()) => Err(error),
+            Err(_) => Err(PatchError::IncompleteRollback),
+        },
+    }
+}
+
+/// One checked protect-copy-restore-flush pass. The bool in the error
+/// reports whether the copy already happened when the failure hit.
 ///
 /// # Safety
 /// `at..at + bytes.len()` is mapped memory the caller may write, and no
 /// thread is using it for the duration of the write.
-unsafe fn write(at: usize, bytes: &[u8]) -> Result<(), PatchError> {
+unsafe fn write_checked(at: usize, bytes: &[u8]) -> Result<(), (PatchError, bool)> {
     let mut old = 0u32;
     // SAFETY: the caller's range.
     if unsafe {
@@ -90,13 +121,18 @@ unsafe fn write(at: usize, bytes: &[u8]) -> Result<(), PatchError> {
         )
     } == 0
     {
-        return Err(PatchError::Protect);
+        return Err((PatchError::Protect, false));
     }
     // SAFETY: writable now, by the caller's promise.
     unsafe {
         ptr::copy_nonoverlapping(bytes.as_ptr(), at as *mut u8, bytes.len());
-        VirtualProtect(at as *const c_void, bytes.len(), old, &mut old);
-        FlushInstructionCache(GetCurrentProcess(), at as *const c_void, bytes.len());
+        let mut current = 0u32;
+        if VirtualProtect(at as *const c_void, bytes.len(), old, &mut current) == 0 {
+            return Err((PatchError::Protect, true));
+        }
+        if FlushInstructionCache(GetCurrentProcess(), at as *const c_void, bytes.len()) == 0 {
+            return Err((PatchError::Flush, true));
+        }
     }
     Ok(())
 }

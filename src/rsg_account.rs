@@ -103,7 +103,7 @@ pub fn install_once(base: usize) {
             STATE.store(3, Ordering::Release);
             say("RSG Account: unsupported code or mod conflict. Skipped.");
         }
-        Err(PatchError::Protect) => {
+        Err(PatchError::Protect | PatchError::Flush) => {
             STATE.store(3, Ordering::Release);
             say("RSG Account: cannot apply local rewards. No changes made.");
         }
