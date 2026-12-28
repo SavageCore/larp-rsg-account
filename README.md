@@ -33,6 +33,8 @@ To remove it, delete the DLL from `mods`.
   local GTA+ membership checks report an active membership.
 - [Quicksave](https://github.com/SavageCore/larp-quicksave): F5 quick save and F6 quick
   load for the title without opening the pause menu.
+- [Date Format](https://github.com/SavageCore/larp-date-format): adds Date Format and
+  Year Format rows below Clock Format and shows save dates with the full year.
 
 ## Verify the download
 
