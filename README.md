@@ -2,9 +2,8 @@
 
 A standalone native mod for the title that makes the **Rockstar Account Linking Reward**
 report as owned. It is a DLL and works on the title's own code in memory, so it does not
-depend on the runner that launched the game: VODKA, LarpCity,
-[Kelvaroq](https://github.com/fablinoo/kelvaroq) and other runners all work, as does any
-loader that puts the DLL in the game process.
+depend on the runner that launched the game: Larp More Better, qfv, Tequila, VODKA
+and other runners all work, as does any loader that puts the DLL in the game process.
 
 The reward is product `740672017` (`0x2C25C211`). It is the one the title asks about
 separately from GTA+ (`620478391`), the Ultimate Edition (`1776335071`) and the pre-order
